@@ -1,0 +1,17 @@
+{
+  "name": "codex-bridge",
+  "version": "0.2.0",
+  "description": "Locate, read and continue existing Codex sessions from Chat using an authenticated private tunnel.",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "Codex Bridge",
+    "shortDescription": "Connect to Codex sessions",
+    "longDescription": "Find Codex sessions by project, read updates, retrieve results, and send authorized follow-up instructions.",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": "Find the Codex session for my project and summarize its latest progress."
+  }
+}
