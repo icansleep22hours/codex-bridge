@@ -2,15 +2,19 @@
 
 [中文文档](README.md) · English
 
-**Talk through the work in Chat. Build and test it in Codex.** Use one ChatGPT conversation to see what Codex did, decide what to do next, and send approved instructions back to the same Codex session.
+**I wanted Codex to explain its work in plain English. Chat was already pretty good at that.**
+
+**Talk it through in Chat. Let Codex handle the code.** You can see what Codex did, figure out what's next, and send instructions back to the original Codex session after you've approved them, all from one ChatGPT conversation.
 
 ## Why I built it
 
-On complex projects, Chat is where I prefer to think out loud. It helps me explain what I want and turn scattered context, experiment results, and constraints into decisions. When it's time to change code, run tests, or verify a reproduction, Codex is where I prefer to do the work.
+When a project gets complicated, I like to talk it through with Chat first. It helps me put fuzzy ideas into words and boil a pile of background, experiment results, and constraints down to a few decisions I actually need to make. I also find it a bit more flexible when I'm still figuring things out. When it's time to change code, run tests, or check that I can reproduce a result, I hand the work to Codex.
 
-The handoff was the hard part. Codex reports often start at the implementation level. I still have to translate them into answers to practical questions. What changed? Why? What should happen next? I used to paste those reports into Chat, discuss the next move there, and paste the resulting instructions back into Codex. Every round meant moving context by hand and checking that the instructions landed in the right session.
+Getting the two to talk to each other was the part that drove me nuts. Codex reports can be a slog. They often jump straight into implementation details, and by the end I'm still trying to figure out what actually changed, why, and what to do next. I used to paste the report into Chat, ask it to explain what happened, talk through the next move, then paste the instructions back into Codex. Every round meant copying things back and forth and double-checking that I hadn't dropped a constraint or pasted into the wrong chat. It got old fast. So I built this plugin.
 
-**Codex Bridge handles that handoff.** Chat reads the selected Codex session, explains what happened in the context of your original goal, and drafts the next instruction. Once you approve it, the instruction can go back to the same session. The workflow feels a bit like using Gemini to think through a task and direct GPT. Here, Chat and Codex work together inside ChatGPT, saving a separate Gemini subscription for this workflow.
+**Codex Bridge takes the copy-pasting out of it.** Chat pulls up the Codex session you point it at, makes sense of the progress based on the goals you've already discussed, and helps you work out the next step. Once you've checked the plan, you can ask Chat to send the instructions right back to that same Codex session. It feels a bit like using Gemini to think things through and then tell GPT what to do. With Chat and Codex doing both jobs inside ChatGPT, you save yourself a separate Gemini subscription.
+
+If you've ever read a Codex update and thought, “Can someone translate this into human?”, I hope this makes things a little easier. If it helps, give the repo a ⭐!
 
 ## What it does
 
