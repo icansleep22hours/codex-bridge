@@ -1,5 +1,6 @@
 {
   "codex_binary": "codex",
+  "all_projects_read": false,
   "projects": {
     "my-project": {
       "cwd": [

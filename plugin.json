@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "codex-bridge",
-  "version": "0.2.0",
+  "version": "1.1.4",
   "description": "Locate, read and continue existing Codex sessions from Chat using an authenticated private tunnel.",
   "extensions": {
     "com.openai": {

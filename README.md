@@ -20,29 +20,31 @@
 
 | 功能 | 在 Chat 里怎么用 |
 | --- | --- |
-| 找到原会话 | 按项目和标题搜索，或直接指定 `codex://threads/…` 链接。 |
+| 找到原会话 | 按标题或 `codex://threads/…` 链接找会话。开启 `all-projects` 后，可以跨项目搜索本机的活跃和归档会话，新项目有会话记录后也能搜到。 |
 | 查看进展 | 读历史、查看状态和最新结果，继续查看上一次检查后的更新。 |
-| 给出下一步建议 | 点进展卡片里的按钮。Chat 会结合最初目标、最新进展和约束，给出优先任务、验收标准和可审阅的指令草稿。 |
-| 把指令发回 Codex | 对已启用续问的项目，核对目标和内容并确认后，把指令发回原会话，再按返回的 turn ID 查看结果。 |
+| 给出下一步建议 | 在支持原生按钮的 Chat 中，点进展总结末尾的 **给出下一步建议**。Chat 会结合最初目标、最新进展和约束，给出优先任务、验收标准和可审阅的指令草稿。 |
+| 把指令发回 Codex | 对已启用续问的项目，核对目标和草稿后，点回复末尾的 **确认并发送给 Codex**。可以按返回的 turn ID 查看结果。 |
 
 ## 安装
 最简单的办法，把这个仓库发给codex让他帮你装。
 具体来说，需要 **Python 3.11+**、已登录的本机 Codex CLI，以及自己有权使用的 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)。ChatGPT 账号需支持 [添加自定义 MCP 服务](https://developers.openai.com/api/docs/guides/custom-mcp-server)。
 
 1. 在保存 Codex 会话的电脑上，从仓库选择 **Code → Download ZIP** 或克隆仓库。创建 Python 虚拟环境，激活后运行 `python -m pip install -r requirements.txt`。
-2. 将 [config.example.json](config.example.json) 复制到用户目录的 `.config/codex-bridge/config.json`。填入自己的项目和会话实际使用的绝对工作目录，保持 `allow_followup: false`。若 `codex` 不在服务进程的 PATH 中，将 `codex_binary` 设为实际可执行文件的绝对路径。运行 `python server/main.py --doctor` 检查能否看到会话。
+2. 将 [config.example.json](config.example.json) 复制到用户目录的 `.config/codex-bridge/config.json`。可以填写项目名和实际工作目录的绝对路径，或将顶层的 `all_projects_read` 设为 `true`，启用当前 Codex 账号的全项目只读搜索。只使用全项目搜索时，可将 `projects` 设为 `{}`。项目的 `allow_followup` 默认是 `false`。若服务的 PATH 中没有 `codex`，将 `codex_binary` 设为可执行文件的绝对路径。运行 `python server/main.py --doctor` 检查能否看到会话。
 3. 创建并启动自己的私有隧道。用官方 `tunnel-client help quickstart` 配置本地 stdio 服务，将虚拟环境的 Python 和 `server/main.py` 的绝对路径作为启动命令。
-4. 在 ChatGPT 网页选择 **Plugins → Add custom MCP server → Tunnel**，选中自己的隧道，命名为 **Codex Bridge**。首次安装后查看工具列表。若按钮工具尚未出现，在插件设置点 **Manage app → Refresh tools**。
+4. 在 ChatGPT 网页选择 **Plugins → Add custom MCP server → Tunnel**，选中自己的隧道，命名为 **Codex Bridge**。安装后用 `list_projects` 检查可用项目。开启了全项目只读搜索时，列表里会出现 `all-projects`。
 
 这套服务按独立私用部署。每个人使用自己的 Codex 账号、桥接服务、私有隧道和运行密钥。安装所需的密钥只在自己的电脑配置。当前读取本机保存的会话，纯云端 Codex 会话仍从 Codex Cloud 打开。
 
 也可以在 Codex 桌面端选择 **Work in → This computer**，把下载的 ZIP 附给本机 Codex，并请它按本节安装和验收。
 
+已有安装可以更新代码、保留自己的配置和隧道，然后重启本机桥接服务并在 ChatGPT 插件设置点 **Manage app → Refresh tools**。如果旧 Chat 还在沿用之前的用法，可以在那个会话里重新提及一次 `@Codex Bridge`。
+
 ## 使用
 
 1. 在 Chat 中启用 `@Codex Bridge`，说「读取我本机的『项目实验』会话，总结最新进展。请只查看记录」。
-2. 点 **给出下一步建议**。Chat 会在当前对话生成建议和指令草稿。随后也可以直接问「查一下自上次以来有什么更新」。
-3. 需要指挥 Codex 时，在本机配置里为对应项目开启 `allow_followup` 并重启桥接服务。核对目标会话和草稿后再确认发送。当前版本支持向空闲的本机会话发续问。若送达状态不明，先检查目标会话历史再决定是否重发。
+2. 点总结末尾的 **给出下一步建议**。Chat 会在当前对话生成建议和指令草稿。没有原生按钮时，也可以直接说「给出下一步建议」。查到同一会话后，下一轮可以直接说「查看最新进展」。
+3. `all-projects` 只提供查询和读取。需要指挥 Codex 时，在本机配置里为具体项目开启 `allow_followup` 并重启桥接服务。核对目标会话和草稿，再点 **确认并发送给 Codex** 或用文字确认。当前版本支持向空闲的本机会话发续问。若送达状态不明，先检查目标会话历史再决定是否重发。
 
 ## 测试
 
