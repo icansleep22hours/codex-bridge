@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      font: 14px/1.55 system-ui, sans-serif;
+      color: var(--color-text-primary, CanvasText);
+    }
+    main { padding: 14px 16px; }
+    h2 { margin: 0 0 6px; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+    #summary { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    button {
+      min-height: 40px;
+      padding: 7px 13px;
+      font: inherit;
+      font-weight: 650;
+      border: 1px solid var(--color-border-primary, GrayText);
+      border-radius: 8px;
+      color: var(--color-text-primary, ButtonText);
+      background: var(--color-background-secondary, ButtonFace);
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 2px solid Highlight; outline-offset: 3px; }
+    button:disabled { opacity: .65; cursor: default; }
+    #status { margin: 8px 0 0; }
+    #status:empty { margin: 0; }
+  </style>
+</head>
+<body>
+  <main id="card" hidden>
+    <h2 id="title" hidden></h2>
+    <p id="summary"></p>
+    <button id="recommend" type="button">给出下一步建议</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script>
+    "use strict";
+
+    const card = document.getElementById("card");
+    const title = document.getElementById("title");
+    const summary = document.getElementById("summary");
+    const button = document.getElementById("recommend");
+    const status = document.getElementById("status");
+    let target;
+    let initialized = false;
+    let nextId = 2;
+    let pendingMessageId;
+
+    function post(payload) {
+      window.parent.postMessage({ jsonrpc: "2.0", ...payload }, "*");
+    }
+
+    function resize() {
+      if (initialized && !card.hidden) {
+        post({
+          method: "ui/notifications/size-changed",
+          params: { height: Math.ceil(card.getBoundingClientRect().height) },
+        });
+      }
+    }
+
+    function show(data) {
+      if (!data || typeof data.summary !== "string" || !data.summary.trim() ||
+          !/^[a-z0-9][a-z0-9-]{0,63}$/.test(data.project) ||
+          !/^codex:\/\/threads\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data.session)) {
+        return;
+      }
+      target = data;
+      title.textContent = typeof data.title === "string" ? data.title : "";
+      title.hidden = !title.textContent;
+      summary.textContent = data.summary;
+      card.hidden = false;
+      resize();
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent || event.data?.jsonrpc !== "2.0") return;
+      const message = event.data;
+      if (message.method === "ui/notifications/tool-result" && !message.params?.isError) {
+        show(message.params?.structuredContent);
+      } else if (message.method === "ui/resource-teardown" && message.id !== undefined) {
+        post({ id: message.id, result: {} });
+      } else if (message.id === 1 && message.result?.protocolVersion) {
+        initialized = true;
+        post({ method: "ui/notifications/initialized", params: {} });
+        resize();
+      } else if (pendingMessageId !== undefined && message.id === pendingMessageId) {
+        pendingMessageId = undefined;
+        if (message.error || message.result?.isError) {
+          status.textContent = "当前 Chat 未接收建议请求，请重试。";
+          button.disabled = false;
+        } else {
+          status.textContent = "已在当前 Chat 请求下一步建议。";
+        }
+        resize();
+      }
+    });
+
+    button.addEventListener("click", async () => {
+      if (!target || button.disabled) return;
+      const location = `项目 ${target.project}，会话 ${target.session}${target.archived ? "（已归档）" : ""}`;
+      const prompt = `给出下一步建议（${location}）。结合这条 Chat 中该任务的最初目标、预期成果和已确认的约束，以及该 Codex 会话的最新已核实进展。需要补充证据时，只读查看同一个会话。给出最优先的可执行动作、理由、验收标准，以及一段可供我核对的 Codex 指令草稿。请把建议留在当前 Chat，等待我另行确认是否发送给 Codex。`;
+
+      button.disabled = true;
+      status.textContent = "正在请求下一步建议…";
+      resize();
+
+      if (initialized) {
+        pendingMessageId = nextId++;
+        post({
+          id: pendingMessageId,
+          method: "ui/message",
+          params: { role: "user", content: [{ type: "text", text: prompt }] },
+        });
+      } else if (typeof window.openai?.sendFollowUpMessage === "function") {
+        try {
+          await window.openai.sendFollowUpMessage({ prompt });
+          status.textContent = "已在当前 Chat 请求下一步建议。";
+        } catch {
+          status.textContent = "当前 Chat 未接收建议请求，请重试。";
+          button.disabled = false;
+        }
+      } else {
+        status.textContent = "此界面暂无法发起建议请求。";
+        button.disabled = false;
+      }
+      resize();
+    });
+
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(resize).observe(card);
+    }
+    window.addEventListener("openai:set_globals", (event) => show(event.detail?.globals?.toolOutput));
+    show(window.openai?.toolOutput);
+    post({
+      id: 1,
+      method: "ui/initialize",
+      params: {
+        appInfo: { name: "Codex Bridge", version: "1.1.0" },
+        appCapabilities: {},
+        protocolVersion: "2026-01-26",
+      },
+    });
+  </script>
+</body>
+</html>
