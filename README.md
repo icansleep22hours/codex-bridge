@@ -1,6 +1,7 @@
 # Codex Bridge
 
 中文文档 · [English](README.en.md)
+
 **用 Chat 模式解决 Codex 模式不说人话的关键痛点** 
 
 **让 Chat 负责沟通，让 Codex 负责改代码。** 在一个 ChatGPT 对话里查看 Codex 做了什么、讨论下一步，并在确认后把指令发回原来的 Codex 会话。
