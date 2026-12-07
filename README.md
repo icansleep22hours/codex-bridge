@@ -26,8 +26,8 @@
 | 把指令发回 Codex | 对已启用续问的项目，核对目标和内容并确认后，把指令发回原会话，再按返回的 turn ID 查看结果。 |
 
 ## 安装
-
-需要 **Python 3.11+**、已登录的本机 Codex CLI，以及自己有权使用的 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)。ChatGPT 账号需支持 [添加自定义 MCP 服务](https://developers.openai.com/api/docs/guides/custom-mcp-server)。
+最简单的办法，把这个仓库发给codex让他帮你装。
+具体来说，需要 **Python 3.11+**、已登录的本机 Codex CLI，以及自己有权使用的 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)。ChatGPT 账号需支持 [添加自定义 MCP 服务](https://developers.openai.com/api/docs/guides/custom-mcp-server)。
 
 1. 在保存 Codex 会话的电脑上，从仓库选择 **Code → Download ZIP** 或克隆仓库。创建 Python 虚拟环境，激活后运行 `python -m pip install -r requirements.txt`。
 2. 将 [config.example.json](config.example.json) 复制到用户目录的 `.config/codex-bridge/config.json`。填入自己的项目和会话实际使用的绝对工作目录，保持 `allow_followup: false`。若 `codex` 不在服务进程的 PATH 中，将 `codex_binary` 设为实际可执行文件的绝对路径。运行 `python server/main.py --doctor` 检查能否看到会话。
