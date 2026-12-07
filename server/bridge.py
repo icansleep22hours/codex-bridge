@@ -18,6 +18,7 @@ from app_server import AppServer, BridgeError, RpcError, TransportError
 TEXT_PREVIEW = 2400
 RESULT_PREVIEW = 10000
 SOURCE_KINDS = ["cli", "vscode", "exec", "appServer", "unknown"]
+ALL_PROJECTS = "all-projects"
 
 
 def path_key(path):
@@ -107,18 +108,24 @@ def artifacts_in(text):
 
 
 class Bridge:
-    def __init__(self, app, projects, journal):
+    def __init__(self, app, projects, journal, *, all_projects_read=False):
         self.app = app
         self.projects = projects
         self.journal = journal
+        self.all_projects_read = all_projects_read
         self.write_lock = asyncio.Lock()
 
     @classmethod
     def from_config(cls, config_path):
         try:
             config = json.loads(config_path.read_text(encoding="utf-8"))
-            projects = config["projects"]
-            if not isinstance(projects, dict) or not projects:
+            all_projects_read = config.get("all_projects_read", False)
+            projects = config.get("projects", {})
+            if type(all_projects_read) is not bool or not isinstance(projects, dict):
+                raise ValueError
+            if not projects and not all_projects_read:
+                raise ValueError
+            if all_projects_read and ALL_PROJECTS in projects:
                 raise ValueError
             for key, project in projects.items():
                 if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", key):
@@ -143,29 +150,43 @@ class Bridge:
         command = [binary, "app-server", "--listen", "stdio://"]
         if socket:
             command = [binary, "app-server", "proxy", "--sock", socket]
-        return cls(AppServer(command), projects, config_path.with_name("followups.sqlite3"))
+        return cls(AppServer(command), projects, config_path.with_name("followups.sqlite3"),
+                   all_projects_read=all_projects_read)
 
     def project(self, key):
+        if key == ALL_PROJECTS and self.all_projects_read:
+            return {"allow_followup": False}
         if key not in self.projects:
             raise BridgeError("Unknown project. Use list_projects to see the project keys configured on this host.")
         return self.projects[key]
 
+    def configured_projects_for(self, thread):
+        cwd = path_key(thread.get("cwd"))
+        return [{"project": key, "allow_followup": config.get("allow_followup", False)}
+                for key, config in self.projects.items()
+                if cwd in {path_key(path) for path in config["cwd"]}]
+
     async def sessions(self, project, *, query=None, cursor=None, limit=12, archived=False, included=None):
         scope = self.project(project)
         params = {
-            "cwd": scope["cwd"],
             "currentAccountOnly": True,
             "sortKey": "updated_at",
             "sourceKinds": SOURCE_KINDS,
             "archived": archived,
             "limit": limit,
         }
+        paths = scope.get("cwd")
+        if paths is not None:
+            params["cwd"] = paths
         for key, value in (("searchTerm", query), ("cursor", cursor), ("includedThreadIds", included)):
             if value is not None:
                 params[key] = value
         page = await self.app.call("thread/list", **params)
-        allowed = {path_key(p) for p in scope["cwd"]}
-        return [t for t in page["data"] if path_key(t.get("cwd", "")) in allowed], page.get("nextCursor")
+        threads = page["data"]
+        if paths is not None:
+            allowed = {path_key(path) for path in paths}
+            threads = [thread for thread in threads if path_key(thread.get("cwd")) in allowed]
+        return threads, page.get("nextCursor")
 
     async def visible_thread(self, project, reference, archived=False):
         ident = thread_id(reference)
@@ -174,7 +195,10 @@ class Bridge:
             raise BridgeError("Session is unavailable in this project and archive selection on the connected Codex host.")
         result = await self.app.call("thread/read", threadId=ident, includeTurns=False)
         thread = result["thread"]
-        if path_key(thread.get("cwd", "")) not in {path_key(p) for p in self.project(project)["cwd"]}:
+        paths = self.project(project).get("cwd")
+        if thread.get("id") != ident or (
+            paths is not None and path_key(thread.get("cwd")) not in {path_key(path) for path in paths}
+        ):
             raise BridgeError("Session is unavailable in this project.")
         return thread
 

@@ -20,29 +20,31 @@ If you've ever read a Codex update and thought, “Can someone translate this in
 
 | Feature | How it works |
 | --- | --- |
-| Find the original session | Search by project and title, or provide a `codex://threads/…` link. |
+| Find the original session | Search by title or provide a `codex://threads/…` link. With `all-projects` enabled, you can search active and archived local sessions across projects, including new projects as soon as they have a session. |
 | Read progress | Check history, status, the latest result, and updates since a previous check. |
-| Suggest the next step | Click the recommendation button in the progress card. Chat uses your original goal, the latest progress, and your constraints to propose a task, acceptance criteria, and an instruction draft. |
-| Send instructions back | In a project with follow-ups enabled, review and approve the destination and text. Use the returned turn ID to check the result. |
+| Suggest the next step | In Chat clients that support native buttons, click **给出下一步建议** (suggest the next step) at the end of the progress summary. Chat uses your goal, the latest progress, and your constraints to draft a task and acceptance criteria. |
+| Send instructions back | In a project with follow-ups enabled, check the destination and draft, then click **确认并发送给 Codex** (confirm and send to Codex) at the end of the reply. Use the returned turn ID to check the result. |
 
 ## Install
 
 You need **Python 3.11+**, a signed-in local Codex CLI, and access to a [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels). Your ChatGPT account needs permission to [add custom MCP servers](https://developers.openai.com/api/docs/guides/custom-mcp-server).
 
 1. On the computer that stores your Codex sessions, clone this repository or select **Code → Download ZIP**. Create and activate a Python virtual environment, then run `python -m pip install -r requirements.txt`.
-2. Copy [config.example.json](config.example.json) to `.config/codex-bridge/config.json` in your user directory. Set your project name and the session's actual absolute working directory. Keep `allow_followup: false` for the first test. If the service cannot find `codex` on its PATH, set `codex_binary` to the executable's absolute path. Run `python server/main.py --doctor` to check session visibility.
+2. Copy [config.example.json](config.example.json) to `.config/codex-bridge/config.json` in your user directory. Add a project with its sessions' absolute working directories, or set the top-level `all_projects_read` option to `true` to search all projects visible to your current Codex account. Set `projects` to `{}` if you only need cross-project search. Per-project `allow_followup` defaults to `false`. If the service cannot find `codex` on its PATH, set `codex_binary` to the executable's absolute path. Run `python server/main.py --doctor` to check session visibility.
 3. Create and start your own private tunnel. Use the official `tunnel-client help quickstart` to set up a local stdio service. Use the virtual environment's Python executable and the absolute path to `server/main.py` as the launch command.
-4. On the ChatGPT website, choose **Plugins → Add custom MCP server → Tunnel**, select your tunnel, and name it **Codex Bridge**. If the button tool is missing, go to the plugin settings and select **Manage app → Refresh tools**.
+4. On the ChatGPT website, choose **Plugins → Add custom MCP server → Tunnel**, select your tunnel, and name it **Codex Bridge**. Use `list_projects` to check the connection. If you enabled cross-project search, the list includes `all-projects`.
 
 Deploy one private bridge per user. Each user supplies their own Codex account, local service, private tunnel, and runtime key. Configure credentials on your own computer. The bridge reads locally stored sessions. Cloud-only sessions remain available in Codex Cloud.
 
 For a guided setup, select **Work in → This computer** in the Codex desktop app, attach the source ZIP, and ask Codex to install and verify the bridge using these steps.
 
+Already using Codex Bridge? Update the code, keep your local configuration and tunnel, then restart the bridge and select **Manage app → Refresh tools** in ChatGPT's plugin settings. If an older Chat still uses the previous flow, mention `@Codex Bridge` again in that conversation.
+
 ## Use
 
 1. Enable `@Codex Bridge` in Chat and ask: “Read my local Codex session called Project Experiment and summarize the latest progress. Keep this read-only.”
-2. Click the **next-step recommendation** button in the progress card. Chat generates the advice and a draft in the current conversation. You can also ask what changed since your last check.
-3. To send follow-ups, enable `allow_followup` for that project and restart your local bridge. Review the draft and destination, then confirm sending. This release supports follow-ups to idle local sessions. If delivery is uncertain, check the session history before resending.
+2. Click the native recommendation button at the end of the summary. Chat generates advice and a draft in the current conversation. You can also ask for the next step directly, or come back and ask for the latest progress on the same session.
+3. `all-projects` is read-only. To send follow-ups, enable `allow_followup` for a specific project and restart the local bridge. Check the draft and destination, then confirm with the button or a message. This release supports follow-ups to idle local sessions. If delivery is uncertain, check the session history before resending.
 
 ## Test
 
