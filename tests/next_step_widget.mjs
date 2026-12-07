@@ -40,8 +40,17 @@ const result = {
 };
 receive(result, {});
 assert.equal(elements.card.hidden, true);
-receive(result);
+receive({ ...result, params: { structuredContent: { session: { codex_link: session } } } });
+assert.equal(elements.card.hidden, true);
+receive({ ...result, params: { structuredContent: {
+  next_step_action: {
+    project: "example-project", session, title: "集成测试", archived: false,
+  },
+} } });
 assert.equal(elements.card.hidden, false);
+assert.equal(elements.summary.hidden, true);
+receive(result);
+assert.equal(elements.summary.hidden, false);
 assert.equal(elements.summary.textContent, "<img src=x onerror=alert(1)>");
 await listeners.get("recommend")();
 await listeners.get("recommend")();
