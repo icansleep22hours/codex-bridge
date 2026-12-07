@@ -1,0 +1,11 @@
+{
+  "codex_binary": "codex",
+  "projects": {
+    "my-project": {
+      "cwd": [
+        "/absolute/path/to/your-project"
+      ],
+      "allow_followup": false
+    }
+  }
+}
